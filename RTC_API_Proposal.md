@@ -41,7 +41,7 @@ A media stream is an abstraction over a particular window of time-coded audio or
         readonly attribute unsigned short readyState;
 
         attribute Function onReadyStateChange;   
-        StreamProcessor createProcessor([DOMWorker]);
+        StreamProcessor createProcessor(in Worker optional DOMWorker);
     }
 
 When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated configuration:
@@ -49,17 +49,16 @@ When the readyState of a media stream is LIVE, the window is advancing in real-t
      interface MediaStreamConfig {
          readonly attribute boolean audio;
          readonly attribute boolean video;
-         readonly attribute MediaBuffer audioBuffer;
-         readonly attribute MediaBuffer videoBuffer;
+         readonly attribute MediaBuffer buffer;
 
          readonly attribute double volume;
          void setVolume(in double volume, in double optional startTime, in double optional duration);
      }
 
-The audio attribute is set if the stream carries ONLY audio data, and the video attribute is set if it carries video data (which may include audio data, depending on the encapsulation format). MediaBuffer allows web applications to access the underlying media data:
+The audio attribute is set if the stream carries audio data, and the video attribute is set if it carries video data (if both are set, audio & video are both included in the video buffer, depending on the encapsulation format). MediaBuffer allows web applications to access the underlying media data:
 
     interface MediaBuffer {
-        readonly attribute DOMString type; // "ogg/vorbis, webm/vp8"
+        readonly attribute DOMString type; // "ogg/vorbis" (audio only), "webm/vp8" (video only) or "ogg/vorbis/theora" (both audio & video)
         Object getBufferData(args); // codec specific?
     }
 
@@ -85,7 +84,7 @@ The type argument passed to the BlobCallback is of the format "&lt;container&gt;
 
 ## Device access
 
-MediaStreams can be obtained from <video>, <audio> and <canvas> elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
+MediaStreams can be obtained from <pre><video></pre>, <audio> and <canvas> elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
 
     interface NavigatorMedia {
         void getUserMedia(in DOMString options, in NavigatorMediaSuccessCallback successCB, in NavigatorMediaErrorCallback optional errorCB);
