@@ -162,7 +162,7 @@ Simple video calling between two users A and B:
 
 Broadcasting real-time video & audio streams:
 
-    // Server
+    // This code runs on the "server". Some other part of the web page magically paints the game to the canvas
     <canvas id="hockeyGame"/>
     <script>
     var conn = navigator.createPeerConnection("TURNS example.org");
@@ -170,7 +170,8 @@ Broadcasting real-time video & audio streams:
     conn.connect(); 
     </script>
 
-    // Many clients
+    // All clients subscribing to the broadcast run this code.
+    // TURN server does the job of initiating onRemoteStreamAdded for every client?
     <video id="gameStream"/>
     <script>
         var conn = navigator.createPeerConnection("TURNS example.org");
@@ -193,7 +194,7 @@ Browser based MMORPG that enables player voice communication (push to talk):
         conn.addStream(stream);
 
         conn.onRemotetreamAdded = function(remoteStream) {
-            if (!mixer) mixer = remoteStream.createProcessor(worker);
+            if (!mixer) mixer = remoteStream.createProcessor(worker); // StreamProcessor API TBD
             else mixer.addInput(remoteStream);
         };
         conn.connect();
