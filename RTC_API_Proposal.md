@@ -156,6 +156,11 @@ Simple video calling between two users A and B:
         conn.onStreamAdded = function(remoteStream) {
             document.getElementById("remoteView").stream = remoteStream;
         };
+        conn.onReadyStateChange = function(state) {
+            if (state == conn.ACTIVE) {
+                conn.addStream(stream);
+            }
+        };
         conn.connect();
     });
     </script>
