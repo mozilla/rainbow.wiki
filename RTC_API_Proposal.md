@@ -59,7 +59,7 @@ The audio attribute is set if the stream carries audio data, and the video attri
 
     interface MediaBuffer {
         readonly attribute DOMString type; // "ogg/vorbis" (audio only), "webm/vp8" (video only) or "ogg/vorbis/theora" (both audio & video)
-        Object getBufferData(args); // codec specific?
+        Object getBufferData(args); // codec specific (may return the next Ogg packet in the stream, for example)
     }
 
 Streams can be associated with existing HTML media elements such as &lt;video&gt; and &lt;audio&gt;, and video streams with &lt;canvas&gt;. Each of these tags may serve as either the input or output for a media stream, by setting or getting the stream attribute as appropriate.
@@ -105,9 +105,9 @@ MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt
 The options argument is a string of comma-separated values, each of which is itself a list of tokens separated by '/', the first token of which is from the following list:
 
 * "audio": The provided media needs to include audio data.
-* "video": The provided media needs to include video data. The token can be followed by either "user" or "environment" to indicate preference for which camera to use.
+* "video": The provided media needs to include video data. The token can be followed by either "front" or "back" to indicate preference for which camera to use.
 
-For example "audio" requests only an audio stream from the user's microphone, and "audio,video/environment" requests a video stream from the user's front facing camera The user-agent must return a MediaStream, with a label and a MediaStreamConfig set to the appropriate values.
+For example "audio" requests only an audio stream from the user's microphone, and "audio,video/front" requests a video stream from the user's front facing camera. The user-agent must return a MediaStream, with a label and a MediaStreamConfig set to the appropriate values.
 
 ## Peer connections
 
