@@ -87,7 +87,7 @@ The type argument passed to the BlobCallback is of the format "&lt;container&gt;
 MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
 
     interface NavigatorMedia {
-        void getUserMedia(in DOMString options, in NavigatorMediaSuccessCallback successCB, in NavigatorMediaErrorCallback optional errorCB);
+        void getMediaStream(in DOMString options, in NavigatorMediaSuccessCallback successCB, in NavigatorMediaErrorCallback optional errorCB);
     };
     Navigator implements NavigatorMedia;
     
