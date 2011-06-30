@@ -149,7 +149,7 @@ Simple video calling between two users A and B:
     // User-agent A & B both execute:
     <video id="localPreview"/><video id="remoteView"/>
     <script>
-    navigator.getUserMedia("audio,video/user", function(stream) {
+    navigator.getMediaStream("audio,video/back", function(stream) {
         document.getElementById("localPreview").stream = stream;
         var conn = navigator.createPeerConnection("STUN foobar.net:3476");
         conn.addLocalStream(stream);
@@ -188,7 +188,7 @@ Browser based MMORPG that enables player voice communication (push to talk):
     <script>
     var mixer;
     var worker = new Worker("muxer.js");
-    navigator.getUserMedia("audio", function(stream) {
+    navigator.getMediaStream("audio", function(stream) {
         var conn = navigator.createPeerConnection("STUNS game-server.net:3345");
         conn.addStream(stream);
 
