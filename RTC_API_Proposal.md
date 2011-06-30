@@ -3,6 +3,7 @@
 The [WhatWG proposal](http://www.whatwg.org/spec/web-apps/current-work/webrtc.html) for real time media streams presents many fine ideas, as does [an extension](https://hg.mozilla.org/users/rocallahan_mozilla.com/specs/raw-file/tip/StreamProcessing/StreamProcessing.html) to the Streams API presented in that document (as proposed to the W3C audio working group). This proposal builds on two documents to present an API for media capture and transmission in web browsers.
 
 The primary motivations for this document are:
+
 1. Some use-cases are not satisfied with either of the earlier proposals.
 2. Some aspects of earlier proposals are amenable to simplification, and others may present unique implementation challenges which this proposal takes into account.
 3. Firefox already supports a rich Audio API for manipulating streams and we would like to ensure that subsequent work on video and real time communication plays well with other media APIs.
