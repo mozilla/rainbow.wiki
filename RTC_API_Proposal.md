@@ -1,16 +1,16 @@
 # RTC API Proposal
 
-The [WhatWG proposal](http://www.whatwg.org/spec/web-apps/current-work/webrtc.html) for real time media streams presents many fine ideas, as does [an extension](https://hg.mozilla.org/users/rocallahan_mozilla.com/specs/raw-file/tip/StreamProcessing/StreamProcessing.html) to the Streams API presented in that document (as proposed to the W3C audio working group). This proposal builds on two documents to present an API for media capture and transmission in web browsers.
+The [WhatWG proposal](http://www.whatwg.org/spec/web-apps/current-work/webrtc.html) for real time media streams presents many fine ideas, as does [an extension](https://hg.mozilla.org/users/rocallahan_mozilla.com/specs/raw-file/tip/StreamProcessing/StreamProcessing.html) to the Streams API presented in that document (as proposed to the W3C audio working group). This proposal builds on those two documents to present an API for media capture and transmission in web browsers.
 
 The primary motivations for this document are:
 
 1. Some use-cases are not satisfied with either of the earlier proposals.
-2. Some aspects of earlier proposals are amenable to simplification, and others may present unique implementation challenges which this proposal takes into account.
+2. Some aspects of earlier proposals are amenable to simplification, and others may present unique implementation challenges, which this proposal takes into account.
 3. Firefox already supports a rich Audio API for manipulating streams and we would like to ensure that subsequent work on video and real time communication plays well with other media APIs.
 
 # Use cases
 
-For purposes of designing this API, we present the following use-cases. We omit the use-cases that do not pertain to the RTC working group (such as local-only media capture or audio processing) but it suffices to state that from an implementation perspective, it is important to consider all media-related APIs for coherence, and that the API proposed in this document does take those use-cases into account, even though they are not presented.
+For purposes of designing this API, we present the following use-cases. We omit the use-cases that do not pertain to the RTC working group (such as local-only media capture or audio processing), but it suffices to state that from an implementation perspective, it is important to consider all media-related APIs for coherence, and that the API proposed in this document does take those use-cases into account, even though they are not presented here.
 
 * Simple video and voice calling site
 * Broadcasting real time video & audio streams
@@ -20,13 +20,13 @@ For purposes of designing this API, we present the following use-cases. We omit 
 
 # API Specification
 
-It must be noted that the API proposed in this section is intended to be the baseline that should be provided by the browser, and gives web applications the maximum amount of flexibility. Some use-cases (such as a simple video chat application) may be fulfilled by a simpler API more intuitive to web developers; however, it is hoped that such an API may be built on top of the proposed baseline. We do not preclude that a simpler API be specified by the working group, but suggest that it be mandatory for browsers to implement the following specification to ensure that all targeted use-cases are satisfied.
+The API proposed in this section is intended to be the baseline that should be provided by the browser and to give web applications the maximum amount of flexibility. Some use-cases (such as a simple video chat application) may be fulfilled by a simpler API more intuitive to web developers; however, it is hoped that such an API may be built on top of the proposed baseline. We do not preclude that a simpler API be specified by the working group, but suggest that it be mandatory for browsers to implement the following specification to ensure that all targeted use-cases are satisfied.
 
 We split the specification into three distinct portions for clarity: definition of media streams, obtaining device access, and establishing peer connections. Implementation of all three sections are required for an end-to-end solution satisfying all the use-cases targeted.
 
 ## Media streams
 
-A media stream is an abstraction over a particular window of time-coded audio or video data (or both). The time-codes are in the stream's own internal timeline. The internal timeline can have any base offset but always advances at the same rate as real time. Media streams are not seek-able in any direction.
+A media stream is an abstraction over a particular window of time-coded audio or video data (or both). The time-codes are in the stream's own internal timeline. The internal timeline can have any base offset but always advances at the same rate as real time. Media streams are not seekable in any direction.
 
     interface MediaStream {
         readonly attribute DOMString label;
@@ -63,7 +63,7 @@ The audio attribute is set if the stream carries ONLY audio data, and the video 
         Object getBufferData(args); // codec specific?
     }
 
-Streams can be associated with existing HTML media elements such as <video> and <audio>, and video streams with <canvas>. Each of these tags may serve as either the input or output for a media stream, by setting or getting the stream attribute as appropriate.
+Streams can be associated with existing HTML media elements such as &lt;video&gt; and &lt;audio&gt;, and video streams with &lt;canvas&gt;. Each of these tags may serve as either the input or output for a media stream, by setting or getting the stream attribute as appropriate.
  
     partial interface HTMLMediaElement {
         attribute MediaStream stream;
@@ -81,7 +81,7 @@ Streams can be recorded to files, which can then be accessed via the DOM File AP
         void handleEvent(in DOMString type, in Blob blob);
     };
 
-The type argument passed to the BlobCallback is of the format "<container>/<audio_codec>[/<video_codec>]", for example "ogg/vorbis", "webm/vp8/vorbis", or "raw//i420". (This is the same format for the type attribute in MediaBuffer).
+The type argument passed to the BlobCallback is of the format "&lt;container&gt;/&lt;audio_codec&gt;[/&lt;video_codec&gt;]", for example "ogg/vorbis", "webm/vp8/vorbis", or "raw//i420". (This is the same format for the type attribute in MediaBuffer).
 
 ## Device access
 
@@ -108,7 +108,7 @@ The options argument is a string of comma-separated values, each of which is its
 * "audio": The provided media needs to include audio data.
 * "video": The provided media needs to include video data. The token can be followed by either "user" or "environment" to indicate preference for which camera to use.
 
-For example "audio" requests only an audio stream from the user's microphone, and "audio,video/environment" requests a video stream from the user's front facing camera The user-agent must return a MediaStream, with a label and MediaStreamConfig set to the appropriate values.
+For example "audio" requests only an audio stream from the user's microphone, and "audio,video/environment" requests a video stream from the user's front facing camera The user-agent must return a MediaStream, with a label and a MediaStreamConfig set to the appropriate values.
 
 ## Peer connections
 
