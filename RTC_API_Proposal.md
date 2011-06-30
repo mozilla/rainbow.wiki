@@ -121,8 +121,8 @@ A peer connection provides a UDP channel of communication between two user-agent
         readonly attribute unsigned short readyState;
 
         void send(in DOMString text);
-        void addStream(in MediaStream stream);
-        void removeStream(in MediaStream stream);
+        void addLocalStream(in MediaStream stream);
+        void removeLocalStream(in MediaStream stream);
         readonly attribute MediaStream[] localStreams;
         readonly attribute MediaStream[] remoteStreams;
 
@@ -130,8 +130,8 @@ A peer connection provides a UDP channel of communication between two user-agent
         void connect();
 
         attribute Function onMessage;
-        attribute Function onStreamAdded;
-        attribute Function onStreamRemoved;
+        attribute Function onRemoteStreamAdded;
+        attribute Function onRemoteStreamRemoved;
         attribute Function onReadyStateChange;
     };
     
@@ -152,13 +152,9 @@ Simple video calling between two users A and B:
     navigator.getUserMedia("audio,video/user", function(stream) {
         document.getElementById("localPreview").stream = stream;
         var conn = navigator.createPeerConnection("STUN foobar.net:3476");
-        conn.onStreamAdded = function(remoteStream) {
+        conn.addLocalStream(stream);
+        conn.onRemoteStreamAdded = function(remoteStream) {
             document.getElementById("remoteView").stream = remoteStream;
-        };
-        conn.onReadyStateChange = function(state) {
-            if (state == conn.ACTIVE) {
-                conn.addStream(stream);
-            }
         };
         conn.connect();
     });
@@ -170,11 +166,7 @@ Broadcasting real-time video & audio streams:
     <canvas id="hockeyGame"/>
     <script>
     var conn = navigator.createPeerConnection("TURNS example.org");
-    conn.onReadyStateChange = function(state) {
-        if (state == conn.ACTIVE) {
-            conn.addStream(document.getElementById("hockeyGame").stream);
-        }
-    };
+    conn.addLocalStream(document.getElementById("hockeyGame").stream);
     conn.connect(); 
     </script>
 
@@ -182,7 +174,7 @@ Broadcasting real-time video & audio streams:
     <video id="gameStream"/>
     <script>
         var conn = navigator.createPeerConnection("TURNS example.org");
-        conn.onStreamAdded = function(stream) {
+        conn.onRemoteStreamAdded = function(stream) {
             document.getElementById("gameStream").stream = stream;
         };
         conn.connect();
@@ -198,14 +190,15 @@ Browser based MMORPG that enables player voice communication (push to talk):
     var worker = new Worker("muxer.js");
     navigator.getUserMedia("audio", function(stream) {
         var conn = navigator.createPeerConnection("STUNS game-server.net:3345");
-        conn.onStreamAdded = function(remoteStream) {
+        conn.addStream(stream);
+
+        conn.onRemotetreamAdded = function(remoteStream) {
             if (!mixer) mixer = remoteStream.createProcessor(worker);
             else mixer.addInput(remoteStream);
         };
         conn.connect();
 
         var streaming = false;
-        conn.addStream(stream);
         document.getElementById("ptt").onclick = {
             if (!streaming) {
                 streaming = true;
