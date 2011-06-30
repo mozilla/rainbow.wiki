@@ -120,7 +120,6 @@ A peer connection provides a UDP channel of communication between two user-agent
         const unsigned short CLOSED = 3;
         readonly attribute unsigned short readyState;
 
-        void send(in DOMString text);
         void addLocalStream(in MediaStream stream);
         void removeLocalStream(in MediaStream stream);
         readonly attribute MediaStream[] localStreams;
@@ -128,6 +127,7 @@ A peer connection provides a UDP channel of communication between two user-agent
 
         void close();
         void connect();
+        void send(in DOMString text);
 
         attribute Function onMessage;
         attribute Function onRemoteStreamAdded;
