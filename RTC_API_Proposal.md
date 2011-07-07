@@ -43,7 +43,7 @@ A media stream is an abstraction over a particular window of time-coded audio or
 
         attribute Function onReadyStateChange;   
         ProcessedMediaStream createProcessor(in optional Worker);
-    }
+    };
 
 When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated set of tracks:
 
