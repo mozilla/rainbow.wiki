@@ -32,8 +32,9 @@ A media stream is an abstraction over a particular window of time-coded audio or
         readonly attribute DOMString label;
         readonly attribute double currentTime;
 
-        MediaStreamConfig config;
-        MediaStreamRecorder record();
+        MediaStreamTrack[] tracks;
+        MediaStreamRecorder record(in DOMString type);
+        void stop();
 
         const unsigned short LIVE = 1;
         const unsigned short BLOCKED = 2;
@@ -41,26 +42,61 @@ A media stream is an abstraction over a particular window of time-coded audio or
         readonly attribute unsigned short readyState;
 
         attribute Function onReadyStateChange;   
-        StreamProcessor createProcessor(in Worker optional DOMWorker);
+        ProcessedMediaStream createProcessor(in optional Worker);
     }
 
-When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated configuration:
+When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated set of tracks:
 
-     interface MediaStreamConfig {
+     interface MediaStreamTrack {
+         readonly attribute MediaStream stream;
          readonly attribute boolean audio;
          readonly attribute boolean video;
-         readonly attribute MediaBuffer buffer;
+         
+         readonly attribute DOMString type; // RFC 8421
+         readonly attribute DOMString label;
+
+         attribute Function onTypeChanged;
+         attribute DOMString[] supportedTypes;
+         attribute MediaStreamTrackHint hint;
 
          readonly attribute double volume;
          void setVolume(in double volume, in double optional startTime, in double optional duration);
-     }
+
+         const unsigned short ENABLED = 1;
+         const unsigned short DISABLED = 2;
+         attribute unsigned short state;
+
+         readonly attribute MediaBuffer buffer;
+     };
 
 The audio attribute is set if the stream carries audio data, and the video attribute is set if it carries video data (if both are set, audio & video are both included in the video buffer, depending on the encapsulation format). MediaBuffer allows web applications to access the underlying media data:
 
     interface MediaBuffer {
-        readonly attribute DOMString type; // "ogg/vorbis" (audio only), "webm/vp8" (video only) or "ogg/vorbis/theora" (both audio & video)
+        readonly attribute DOMString type; // RFC 8421
         Object getBufferData(args); // codec specific (may return the next Ogg packet in the stream, for example)
-    }
+    };
+
+The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accomodate the provided hints, and if this is done, the onTypeChanged event handler will be called.
+
+    interface MediaStreamTrackHint {
+        attribute boolean isMusic;
+        attribute boolean isSpokenVoice;
+
+        unsigned short AUDIO_BROADBAND = 1;
+        unsigned short AUDIO_NARROWBAND = 2;
+        attribute unsigned short audioBand;
+
+        attribute unsigned long videoWidth;
+        attribute unsigned long videoHeight;
+        attribute unsigned long videoFrameRate;
+
+        unsigned short VIDEO_SLOW_MOVING = 1;
+        unsigned short VIDEO_FAST_MOVING = 2;
+        attribute unsigned short videoType;
+
+        attribute double percentageCPU;
+        attribute double percentageGPU;
+    };
 
 Streams can be associated with existing HTML media elements such as &lt;video&gt; and &lt;audio&gt;, and video streams with &lt;canvas&gt;. Each of these tags may serve as either the input or output for a media stream, by setting or getting the stream attribute as appropriate.
  
@@ -74,50 +110,45 @@ Streams can be associated with existing HTML media elements such as &lt;video&gt
 Streams can be recorded to files, which can then be accessed via the DOM File APIs:
 
     interface MediaStreamRecorder {
-        void getRecordedData(in BlobCallback callback);
+        void getRecordedData(in Function onsuccess, in Function onerror);
     };
-    interface BlobCallback {
-        void handleEvent(in DOMString type, in Blob blob);
-    };
+    function onsuccess(DOMString type, DOMFile file);
+    function onerror(DOMString error);
+    
 
-The type argument passed to the BlobCallback is of the format "&lt;container&gt;/&lt;audio_codec&gt;[/&lt;video_codec&gt;]", for example "ogg/vorbis", "webm/vp8/vorbis", or "raw//i420". (This is the same format for the type attribute in MediaBuffer).
+The type argument passed to the onsuccess callback is a string as defined in RFC8421. (This is the same format for the type attribute in MediaBuffer).
 
 ## Device access
 
 MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
 
     interface NavigatorMedia {
-        void getMediaStream(in DOMString options, in NavigatorMediaSuccessCallback successCB, in NavigatorMediaErrorCallback optional errorCB);
+        void getMediaStream(in boolean video, in boolean audio, in Function onsuccess, in optional Function onerror);
     };
     Navigator implements NavigatorMedia;
     
-    interface NavigatorMediaSuccessCallback {
-        void handleEvent(in MediaStream stream);
-    };
-    
-    interface NavigatorMediaErrorCallback {
-        const unsigned short PERMISSION_DENIED = 1;
-        const unsigned short RESOURCE_BUSY = 2;
-        const unsigned short RESOURCE_UNAVAILABLE = 3;
-        void handleEvent(in error);
-    };
+    function onsuccess(MediaStream stream);
 
-The options argument is a string of comma-separated values, each of which is itself a list of tokens separated by '/', the first token of which is from the following list:
+    const unsigned short PERMISSION_DENIED = 1;
+    const unsigned short RESOURCE_BUSY = 2;
+    const unsigned short RESOURCE_UNAVAILABLE = 3;
+    function onerror(unsigned short errorCode);
 
-* "audio": The provided media needs to include audio data.
-* "video": The provided media needs to include video data. The token can be followed by either "front" or "back" to indicate preference for which camera to use.
-
-For example "audio" requests only an audio stream from the user's microphone, and "audio,video/front" requests a video stream from the user's front facing camera. The user-agent must return a MediaStream, with a label and a MediaStreamConfig set to the appropriate values.
+The caller may set the values of 'audio' and 'video' to true if they require those inputs. If
 
 ## Peer connections
 
 A peer connection provides a UDP channel of communication between two user-agents.
 
+    constructor PeerConnection(DOMString config, Function sendSignal, optional DOMString negotiationServerURN)
     interface PeerConnection {
-        const unsigned short NEW = 0;
-        const unsigned short NEGOTIATING = 1;
-        const unsigned short ACTIVE = 2;
-        const unsigned short CLOSED = 3;
+        void receivedSignal(DOMString msg);
+
+        const unsigned short LISTENING = 1;
+        const unsigned short OPENING = 2;
+        const unsigned short INCOMING = 3;
+        const unsigned short ACTIVE = 4;
+        const unsigned short CLOSED = 5;
         readonly attribute unsigned short readyState;
 
         void addLocalStream(in MediaStream stream);
@@ -125,8 +156,9 @@ A peer connection provides a UDP channel of communication between two user-agent
         readonly attribute MediaStream[] localStreams;
         readonly attribute MediaStream[] remoteStreams;
 
+        void open();
+        void accept();
         void close();
-        void connect();
         void send(in DOMString text);
 
         attribute Function onMessage;
@@ -134,29 +166,53 @@ A peer connection provides a UDP channel of communication between two user-agent
         attribute Function onRemoteStreamRemoved;
         attribute Function onReadyStateChange;
     };
-    
-    interface NavigatorPeerConnection {
-        PeerConnection createPeerConnection(in DOMString configuration);
-    };
-    Navigator implements NavigatorPeerConnection;
+    Window implements PeerConnection;
 
-The configuration string gives the address of a STUN or TURN server used to establish the connection.
+The configuration string gives the address of a STUN or TURN server used to establish the connection. sendSignal is a function that 
+is provided by the caller which will be called when the user-agent needs to transport and out of band signalling message to the remote
+peer. When a message is received from the remote peer via this channel, it must be sent to the user-agent by calling receivedSignal().
+The ordering of messages is important.
 
 # Examples
 
-Simple video calling between two users A and B:
+Simple video calling between two users A and B. A is making a call to B:
 
-    // User-agent A & B both execute:
+    // User-agent A executes
     <video id="localPreview"/><video id="remoteView"/>
     <script>
-    navigator.getMediaStream("audio,video/back", function(stream) {
+    navigator.getMediaStream(true, true, function(stream) {
         document.getElementById("localPreview").stream = stream;
-        var conn = navigator.createPeerConnection("STUN foobar.net:3476");
+        var conn = new PeerConnection("STUN foobar.net:3476", sendToB);
+
+        function sendToB(msg) { // send via XHR to B }
+        function gotFromB(msg) { conn.receivedSignal(msg); }
+
         conn.addLocalStream(stream);
         conn.onRemoteStreamAdded = function(remoteStream) {
             document.getElementById("remoteView").stream = remoteStream;
         };
-        conn.connect();
+
+        conn.open();
+    });
+    </script>
+
+    // User-agent B executes
+    <video id="localPreview"/><video id="remoteView"/>
+    <script>
+    navigator.getMediaStream(true, true, function(stream) {
+        document.getElementById("localPreview").stream = stream;
+        var conn = new PeerConnection("STUN foobar.net:3476", sendToA);
+
+        function sendToA(msg) { // send via XHR to A }
+        function gotFromA(msg) { conn.receivedSignal(msg); }
+
+        conn.addLocalStream(stream);
+        conn.onRemoteStreamAdded = function(remoteStream) {
+            document.getElementById("remoteView").stream = remoteStream;
+        };
+        conn.onReadyStateChanged = function() {
+            if (conn.readyState == INCOMING) conn.accept();
+        };
     });
     </script>
 
@@ -165,20 +221,28 @@ Broadcasting real-time video & audio streams:
     // This code runs on the "server". Some other part of the web page magically paints the game to the canvas
     <canvas id="hockeyGame"/>
     <script>
-    var conn = navigator.createPeerConnection("TURNS example.org");
+    function sendToPeer(msg) { // Out of band send }
+    function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
+
+    var conn = navigator.createPeerConnection("TURNS example.org", sendToPeer);
     conn.addLocalStream(document.getElementById("hockeyGame").stream);
-    conn.connect(); 
+    conn.open(); 
     </script>
 
     // All clients subscribing to the broadcast run this code.
     // TURN server does the job of initiating onRemoteStreamAdded for every client?
     <video id="gameStream"/>
     <script>
-        var conn = navigator.createPeerConnection("TURNS example.org");
+        function sendToPeer(msg) { // Out of band send }
+        function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
+
+        var conn = navigator.createPeerConnection("TURNS example.org", sendToPeer);
         conn.onRemoteStreamAdded = function(stream) {
             document.getElementById("gameStream").stream = stream;
         };
-        conn.connect();
+
+        conn.accept(); // You can also call accept() if readyState is not INCOMING
+        // Implies that when the transition from LISTENING -> INCOMING is made, simply accept
     </script>
 
 Browser based MMORPG that enables player voice communication (push to talk):
@@ -190,14 +254,17 @@ Browser based MMORPG that enables player voice communication (push to talk):
     var mixer;
     var worker = new Worker("muxer.js");
     navigator.getMediaStream("audio", function(stream) {
+        function sendToPeer(msg) { // Out of band send }
+        function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
+
         var conn = navigator.createPeerConnection("STUNS game-server.net:3345");
-        conn.addStream(stream);
+        conn.addLocalStream(stream);
 
         conn.onRemotetreamAdded = function(remoteStream) {
             if (!mixer) mixer = remoteStream.createProcessor(worker); // StreamProcessor API TBD
             else mixer.addInput(remoteStream);
         };
-        conn.connect();
+        conn.accept();
 
         var streaming = false;
         document.getElementById("ptt").onclick = {
@@ -211,5 +278,3 @@ Browser based MMORPG that enables player voice communication (push to talk):
         };
     });
     document.getElementById("otherPlayers").stream = mixer.outputStream;
-
-
