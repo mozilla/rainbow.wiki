@@ -43,7 +43,7 @@ A media stream is an abstraction over a particular window of time-coded audio or
 
         attribute Function onReadyStateChange;   
         ProcessedMediaStream createProcessor(in optional Worker);
-    };
+    }
 
 When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated set of tracks:
 
@@ -136,7 +136,12 @@ MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt
     const unsigned short RESOURCE_UNAVAILABLE = 3;
     function onerror(unsigned short errorCode);
 
-The caller may set the values of 'audio' and 'video' to true if they require those inputs. If
+The caller may set the values of 'audio' and 'video' to true if they require those inputs. If either of the requested inputs were
+not available, the success callback is still called; thus the application must check the type attribute of the resulting tracks in
+the stream handed to it to verify whether the stream contains only audio, only video, or both. If hardware to fulfil the request is
+unavailable the error callback is invoked with RESOURCE_UNAVAILABLE, but if hardware is available and is currently being used by
+another application, RESOURCE_BUSY is returned. Additionaly, the user-agent may choose to offer the user to select a local file to
+act as the source of the media stream in place of real hardware.
 
 ## Peer connections
 
