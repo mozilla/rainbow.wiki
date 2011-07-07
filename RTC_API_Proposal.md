@@ -253,7 +253,7 @@ Browser based MMORPG that enables player voice communication (push to talk):
     <script>
     var mixer;
     var worker = new Worker("muxer.js");
-    navigator.getMediaStream("audio", function(stream) {
+    navigator.getMediaStream(true, false, function(stream) {
         function sendToPeer(msg) { // Out of band send }
         function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
 
