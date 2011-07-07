@@ -110,7 +110,9 @@ Streams can be associated with existing HTML media elements such as &lt;video&gt
 Streams can be recorded to files, which can then be accessed via the DOM File APIs:
 
     interface MediaStreamRecorder {
+        readonly attribute MediaStream stream;
         void getRecordedData(in Function onsuccess, in Function onerror);
+        void stop();
     };
     function onsuccess(DOMString type, DOMFile file);
     function onerror(DOMString error);
