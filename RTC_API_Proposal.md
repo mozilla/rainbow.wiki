@@ -190,6 +190,7 @@ The ordering of messages is important.
 
 # Examples
 
+## Simple Video Call
 Simple video calling between two users A and B. A is making a call to B:
 
     // User-agent A executes
@@ -233,6 +234,7 @@ Simple video calling between two users A and B. A is making a call to B:
     </script>
 **CJ - Again, I like the conn.accept()**
 
+## Simulcast Video
 Broadcasting real-time video & audio streams:
 
 **CJ small nit. Lets try and not use the term broadcast or multicast as IETF people will think we are going to send one packet and have it received by multiple people and that is not going to work with our security model. Perhaps simulcast would work as a word. BTW... Imagine the use case of a live feed of a soccer game on something like youtube. My browser could act as a client and get the feed. But then my browser could, using the stuff we are doing here could act as a server and other near by servers that wanted it could get it from me. You could get the efficiency of bittorrent for distributing live video running in the browser. Some of our customers want this ... like really want it. I used to chair the IETF WG working on this but gave up to have more time to do it in browsers**
@@ -249,18 +251,32 @@ Broadcasting real-time video & audio streams:
     conn.addLocalStream(document.getElementById("hockeyGame").stream);
     conn.open(); 
     </script>
-**CJ - Id propose changing this to something like**
+
+**CJ - Id propose changing this to something like. Note for this to work, the msg passed out of band needs to have addressing information because we will be getting messages from multiple clients and we need to send the response to the right one. This also adds a listen() function. I don't think the listen can be implicit onc creation of conn or you have a race condition on setting up the handler that will do the accept.**
+
     // This code runs on the "server". Some other part of the web page magically paints the game to the canvas
     <canvas id="hockeyGame"/>
     <script>
     function sendToPeer(msg) { // Out of band send }
     function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
 
-    var conn = navigator.createPeerConnection("TURNS example.org", sendToPeer);
+    var conn = navigator.createPeerConnection("turns:example.org", sendToPeer);
     conn.addLocalStream(document.getElementById("hockeyGame").stream);
-    conn.open(); 
+
+    conn.onReadyStateChanged = function() {
+            if (conn.readyState == INCOMING) conn.accept();
+        };
+    conn.listen(); 
     </script>
-**CJ - end of CJ proposed change ** 
+
+**CJ I'm wrote this as using the onReadyStateChanged but I think we need a different callback that passes the msg that initiated the incoming state so that if two clients connect at the same time, we can accept the right one. I'm thinking something like:**
+
+    conn.onIncoming = function(msg) {
+            conn.accept(msg);
+        };
+    conn.listen(); 
+
+**CJ following is original client code and after that I will put proposed code**
 
     // All clients subscribing to the broadcast run this code.
     // TURN server does the job of initiating onRemoteStreamAdded for every client?
@@ -278,6 +294,24 @@ Broadcasting real-time video & audio streams:
         // Implies that when the transition from LISTENING -> INCOMING is made, simply accept
     </script>
 
+**CJ proposed code for client**
+
+    // All clients subscribing to the broadcast run this code.
+    // TURN server does the job of initiating onRemoteStreamAdded for every client?
+    <video id="gameStream"/>
+    <script>
+        function sendToPeer(msg) { // Out of band send }
+        function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
+
+        var conn = navigator.createPeerConnection("turns:example.org", sendToPeer);
+        conn.onRemoteStreamAdded = function(stream) {
+            document.getElementById("gameStream").stream = stream;
+        };
+
+        conn.open(); 
+    </script>
+
+## MMORPG 
 Browser based MMORPG that enables player voice communication (push to talk):
 
     // All players
