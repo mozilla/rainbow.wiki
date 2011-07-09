@@ -314,6 +314,43 @@ Broadcasting real-time video & audio streams:
 ## MMORPG 
 Browser based MMORPG that enables player voice communication (push to talk):
 
+**CJ Here is what I am imagine as the big picture for this one. Bob, Cindy, and Dean are already playing Angry Programmers and Alice decide to join the came. The game will provide out of band msg deliver from Alice to other players and tells Alice about the other three players. The other three players already have connection between them but their conn objects are lesenting for new connections. Alice fors a conn object and does an open to each of Bob, Cindy, and Dean. Note the same conn object was used for all three or it is going to be hard to sort out all the mixing on this. I don't know how to set up the media processing but there should be some way to do it. And I would Alice would like Bob's audio to be processed so he sounds like the chipmunks while Dean is always too loud so he get a -6db reduction. I think a story like that could be done is we can pass one of the msg objects into the open and the game gives us msg objects we can use to reach Bob, Cindy, and Dean. The code would also need to listen for incoming connections much the above stuff. We might be able to do this with some code something like the following (note below this CJ proposed code is the original code) **
+
+   // All players
+    <button id="ptt"/>
+    <audio id="otherPlayers"/>
+    <script>
+    var mixer;
+    var worker = new Worker("muxer.js");
+    var otherPlayers = // this is an array of objects used in 
+    navigator.getMediaStream(true, false, function(stream) {
+        function sendToPeer(msg) { // Out of band send }
+        function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
+
+        var conn = navigator.createPeerConnection("STUNS game-server.net:3345");
+        conn.addLocalStream(stream);
+
+        conn.onRemotetreamAdded = function(remoteStream) {
+            if (!mixer) mixer = remoteStream.createProcessor(worker); // StreamProcessor API TBD
+            else mixer.addInput(remoteStream);
+        };
+        conn.accept();
+
+        var streaming = false;
+        document.getElementById("ptt").onclick = {
+            if (!streaming) {
+                streaming = true;
+                stream.readyState = stream.LIVE;
+            } else {
+                streaming = false;
+                stream.readyState = stream.BLOCKED;
+            }
+        };
+    });
+    document.getElementById("otherPlayers").stream = mixer.outputStream;
+
+
+**CJ original code below ** 
     // All players
     <button id="ptt"/>
     <audio id="otherPlayers"/>
