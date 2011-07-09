@@ -77,9 +77,10 @@ The audio attribute is set if the stream carries audio data, and the video attri
 
     interface MediaBuffer {
         readonly attribute DOMString type; // RFC 8421 **CJ typo**
- **CJ Do we want to add a way to get a sequence number here, some codecs you can reconstruct without knowing something about the ordering of the packets and it will arrive out of order some times**
         Object getBufferData(args); // codec specific (may return the next Ogg packet in the stream, for example)
     };
+
+**CJ Do we want to add a way to get a sequence number in above, some codecs you can't reconstruct without knowing something about the ordering of the packets and packets will arrive out of order some times**
 
 The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accommodate the provided hints, and if this is done, the onTypeChanged event handler will be called. **CJ I think this hints is going the right direction of something simple enough that people could use - I'm sure lots of work will be need but lets remind everyone "less is more"**
 
@@ -127,7 +128,7 @@ The type argument passed to the onsuccess callback is a string as defined in RFC
 
 ## Device access
 
-MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
+MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone: **I think we might want to introduce the idea of a stream sink and source. If we have a camera that flows to a canvas, we need to be clear if we model this as a stream for the camera , and another stream object for the canvas, and they are linked together, or if there is one stream object that connects gets data from the camera and sends data to the canvas. I think I prefer the model where is a stream is a logical flow of data and it one or more devices or other streams can push data into it and it can push data out of it to one or more devices and streams. I can be convinced either way - just need to have a clear model**
 
     interface NavigatorMedia {
         void getMediaStream(in boolean video, in boolean audio, in Function onsuccess, in optional Function onerror);
