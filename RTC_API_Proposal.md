@@ -1,5 +1,7 @@
 # RTC API Proposal
 
+**CJ - Cullen comments in emphasis and start with CJ. Feel free to remove but seemed easier to put them inline here**
+
 The [WhatWG proposal](http://www.whatwg.org/spec/web-apps/current-work/webrtc.html) for real time media streams presents many fine ideas, as does [an extension](https://hg.mozilla.org/users/rocallahan_mozilla.com/specs/raw-file/tip/StreamProcessing/StreamProcessing.html) to the Streams API presented in that document (as proposed to the W3C audio working group). This proposal builds on those two documents to present an API for media capture and transmission in web browsers.
 
 The primary motivations for this document are:
@@ -26,7 +28,7 @@ We split the specification into three distinct portions for clarity: definition 
 
 ## Media streams
 
-A media stream is an abstraction over a particular window of time-coded audio or video data (or both). The time-codes are in the stream's own internal timeline. The internal timeline can have any base offset but always advances at the same rate as real time. Media streams are not seekable in any direction.
+A media stream is an abstraction over a particular window of time-coded audio or video data (or both). The time-codes are in the stream's own internal timeline. The internal timeline can have any base offset but always advances at the same rate as real time. Media streams are not seekable in any direction. **CJ This is not a huge deal for me but I find it weird that a single track could have both audio and video. Take video with stereo audio. I think of this as three tracks, a video track, and a left, and right audio track. Also if we had a high res and low res version of the same video, we could model this as two tracks. If we had right and left images for 3D video, two tracks. The tracks may all be coming from the same file or container with the coded information as obviously there are coding advantages to joined coding of highly correlated information. But from the API point of view and way users sees them. Seems like separate tracks make this clear. I'm not really worked up about how we do this but I think we need a clear strategy so that when something a bit weird, like DTMF (my canonical example of weirdness), comes along we will know if it goes in an existing track or a new track.**
 
     interface MediaStream {
         readonly attribute DOMString label;
@@ -47,19 +49,21 @@ A media stream is an abstraction over a particular window of time-coded audio or
 
 When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated set of tracks:
 
+**CJ - I'm pretty sure there is a typo on the RFC 8421 number**
+
      interface MediaStreamTrack {
          readonly attribute MediaStream stream;
          readonly attribute boolean audio;
          readonly attribute boolean video;
          
-         readonly attribute DOMString type; // RFC 8421
+         readonly attribute DOMString type; // RFC 8421 
          readonly attribute DOMString label;
 
          attribute Function onTypeChanged;
          attribute DOMString[] supportedTypes;
-         attribute MediaStreamTrackHint hint;
+         attribute MediaStreamTrackHint hint; **CJ - perhaps hints instead of hint**
 
-         readonly attribute double volume;
+         readonly attribute double volume; **CJ - we need to be clear on volume means and units here. The voice people might think that volume refers to the average level of sound in this stream, not the gain we want applied**
          void setVolume(in double volume, in double optional startTime, in double optional duration);
 
          const unsigned short ENABLED = 1;
@@ -69,7 +73,7 @@ When the readyState of a media stream is LIVE, the window is advancing in real-t
          readonly attribute MediaBuffer buffer;
      };
 
-The audio attribute is set if the stream carries audio data, and the video attribute is set if it carries video data (if both are set, audio & video are both included in the video buffer, depending on the encapsulation format). MediaBuffer allows web applications to access the underlying media data:
+The audio attribute is set if the stream carries audio data, and the video attribute is set if it carries video data (if both are set, audio & video are both included in the video buffer, depending on the encapsulation format). MediaBuffer allows web applications to access the underlying media data: 
 
     interface MediaBuffer {
         readonly attribute DOMString type; // RFC 8421
