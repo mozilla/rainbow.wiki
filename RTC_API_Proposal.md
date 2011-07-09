@@ -186,7 +186,7 @@ is provided by the caller which will be called when the user-agent needs to tran
 peer. When a message is received from the remote peer via this channel, it must be sent to the user-agent by calling receivedSignal().
 The ordering of messages is important.
 
-**CJ Proposed text to add around here:  **
+**CJ Proposed text to add around here:  TODO**
 
 # Examples
 
@@ -210,6 +210,7 @@ Simple video calling between two users A and B. A is making a call to B:
         conn.open();
     });
     </script>
+**CJ How does the camera get connected up so it display on localPreview? Is this video with no audio? I like the conn.open - it makes it much easier to implement all this under the covers**
 
     // User-agent B executes
     <video id="localPreview"/><video id="remoteView"/>
@@ -230,8 +231,13 @@ Simple video calling between two users A and B. A is making a call to B:
         };
     });
     </script>
+**CJ - Again, I like the conn.accept()**
 
 Broadcasting real-time video & audio streams:
+
+**CJ small nit. Lets try and not use the term broadcast or multicast as IETF people will think we are going to send one packet and have it received by multiple people and that is not going to work with our security model. Perhaps simulcast would work as a word. BTW... Imagine the use case of a live feed of a soccer game on something like youtube. My browser could act as a client and get the feed. But then my browser could, using the stuff we are doing here could act as a server and other near by servers that wanted it could get it from me. You could get the efficiency of bittorrent for distributing live video running in the browser. Some of our customers want this ... like really want it. I used to chair the IETF WG working on this but gave up to have more time to do it in browsers**
+
+**CJ connecting is backwards ... I think we want the server to be doing the accepts and have the clients initiate the connection to the server. I also think we need to be able to send different media to each client. You might not do that in this case but you would in the case of a conference server.**
 
     // This code runs on the "server". Some other part of the web page magically paints the game to the canvas
     <canvas id="hockeyGame"/>
@@ -243,6 +249,18 @@ Broadcasting real-time video & audio streams:
     conn.addLocalStream(document.getElementById("hockeyGame").stream);
     conn.open(); 
     </script>
+**CJ - Id propose changing this to something like**
+    // This code runs on the "server". Some other part of the web page magically paints the game to the canvas
+    <canvas id="hockeyGame"/>
+    <script>
+    function sendToPeer(msg) { // Out of band send }
+    function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
+
+    var conn = navigator.createPeerConnection("TURNS example.org", sendToPeer);
+    conn.addLocalStream(document.getElementById("hockeyGame").stream);
+    conn.open(); 
+    </script>
+**CJ - end of CJ proposed change ** 
 
     // All clients subscribing to the broadcast run this code.
     // TURN server does the job of initiating onRemoteStreamAdded for every client?
