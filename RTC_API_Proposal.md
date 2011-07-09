@@ -128,7 +128,7 @@ The type argument passed to the onsuccess callback is a string as defined in RFC
 
 ## Device access
 
-MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone: **I think we might want to introduce the idea of a stream sink and source. If we have a camera that flows to a canvas, we need to be clear if we model this as a stream for the camera , and another stream object for the canvas, and they are linked together, or if there is one stream object that connects gets data from the camera and sends data to the canvas. I think I prefer the model where is a stream is a logical flow of data and it one or more devices or other streams can push data into it and it can push data out of it to one or more devices and streams. I can be convinced either way - just need to have a clear model**
+MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone: **CJ I think we might want to introduce the idea of a stream sink and source. If we have a camera that flows to a canvas, we need to be clear if we model this as a stream for the camera , and another stream object for the canvas, and they are linked together, or if there is one stream object that connects gets data from the camera and sends data to the canvas. I think I prefer the model where is a stream is a logical flow of data and it one or more devices or other streams can push data into it and it can push data out of it to one or more devices and streams. I can be convinced either way - just need to have a clear model**
 
     interface NavigatorMedia {
         void getMediaStream(in boolean video, in boolean audio, in Function onsuccess, in optional Function onerror);
@@ -142,7 +142,7 @@ MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt
     const unsigned short RESOURCE_UNAVAILABLE = 3;
     function onerror(unsigned short errorCode);
 
-The caller may set the values of 'audio' and 'video' to true if they require those inputs. If either of the requested inputs were
+The caller may set the values of 'audio' and 'video' to true if they require those inputs. **CJ imagine I am using a sound card with a stereo input, but I want the left channel, or the right, or I want the mono stream of the two mixed left and right. We need to be able to indicate this type of stuff - perhaps re could reuse hints here** **CJ I think we need a way to discover all the cameras, microphones, speakers, and output displays in the case we can access more than one monitor. Not sure if this is DAP or WEBRTC or what but seems like we need to fit in with that.** If either of the requested inputs were
 not available, the success callback is still called; thus the application must check the type attribute of the resulting tracks in
 the stream handed to it to verify whether the stream contains only audio, only video, or both. If hardware to fulfil the request is
 unavailable the error callback is invoked with RESOURCE_UNAVAILABLE, but if hardware is available and is currently being used by
@@ -186,6 +186,8 @@ is provided by the caller which will be called when the user-agent needs to tran
 peer. When a message is received from the remote peer via this channel, it must be sent to the user-agent by calling receivedSignal().
 The ordering of messages is important.
 
+**CJ Proposed text to add around here:  **
+
 # Examples
 
 Simple video calling between two users A and B. A is making a call to B:
@@ -195,7 +197,7 @@ Simple video calling between two users A and B. A is making a call to B:
     <script>
     navigator.getMediaStream(true, true, function(stream) {
         document.getElementById("localPreview").stream = stream;
-        var conn = new PeerConnection("STUN foobar.net:3476", sendToB);
+        var conn = new PeerConnection("STUN foobar.net:3476", sendToB); **CJ I'd like to move the STUN <space> domain:port to just be an URI like stun:foobar.net:3478**
 
         function sendToB(msg) { // send via XHR to B }
         function gotFromB(msg) { conn.receivedSignal(msg); }
