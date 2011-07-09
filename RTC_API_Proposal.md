@@ -76,23 +76,24 @@ When the readyState of a media stream is LIVE, the window is advancing in real-t
 The audio attribute is set if the stream carries audio data, and the video attribute is set if it carries video data (if both are set, audio & video are both included in the video buffer, depending on the encapsulation format). MediaBuffer allows web applications to access the underlying media data: 
 
     interface MediaBuffer {
-        readonly attribute DOMString type; // RFC 8421
+        readonly attribute DOMString type; // RFC 8421 **CJ typo**
+ **CJ Do we want to add a way to get a sequence number here, some codecs you can reconstruct without knowing something about the ordering of the packets and it will arrive out of order some times**
         Object getBufferData(args); // codec specific (may return the next Ogg packet in the stream, for example)
     };
 
-The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accomodate the provided hints, and if this is done, the onTypeChanged event handler will be called.
+The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accommodate the provided hints, and if this is done, the onTypeChanged event handler will be called. **CJ I think this hints is going the right direction of something simple enough that people could use - I'm sure lots of work will be need but lets remind everyone "less is more"**
 
     interface MediaStreamTrackHint {
         attribute boolean isMusic;
         attribute boolean isSpokenVoice;
 
-        unsigned short AUDIO_BROADBAND = 1;
+        unsigned short AUDIO_BROADBAND = 1; **CJ - upon reflection, I don't like these, they produce a sharp cutoff and hard to know which is right. Lately I have been more of fan of algorithm that can be parameterized into a gradual change than a few modes - lets think more about what the user of the API knows, and what they want to accomplish. **
         unsigned short AUDIO_NARROWBAND = 2;
         attribute unsigned short audioBand;
 
         attribute unsigned long videoWidth;
         attribute unsigned long videoHeight;
-        attribute unsigned long videoFrameRate;
+        attribute unsigned long videoFrameRate;**CJ - worth noting we are seeing more cameras support 72 fps or more**
 
         unsigned short VIDEO_SLOW_MOVING = 1;
         unsigned short VIDEO_FAST_MOVING = 2;
