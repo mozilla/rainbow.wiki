@@ -1,4 +1,4 @@
-# RTC API Proposal
+# RTC API Proposal (Comments)
 
 **CJ - Cullen comments in emphasis and start with CJ. Feel free to remove but seemed easier to put them inline here**
 
