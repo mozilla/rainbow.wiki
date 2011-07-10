@@ -73,7 +73,7 @@ Every stream has an associated set of tracks:
          readonly attribute MediaBuffer buffer;
      };
 
-A MediaStreamTrack can contain either audio, video or data. The origin of the media stream is free to choose how media data is split between multiple tracks. Typically, there will be separate tracks for audio, video, subtitles, DTMF etc.
+A MediaStreamTrack can contain either audio, video or data. The origin of the media stream is free to choose how media data is split between multiple tracks. Typically, there will be separate tracks for audio, video, subtitles, DTMF etc. Tracks can be individually ENABLED or DISABLED. If all tracks in a stream are DISABLED it simply means the streams is playing nothing.
 
 MediaBuffer allows web applications to access the underlying media data: 
 
