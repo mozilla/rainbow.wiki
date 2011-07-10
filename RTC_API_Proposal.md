@@ -95,10 +95,6 @@ The programmer can also provide "hints" to the MediaStreamTrack as to the kind o
         unsigned short AUDIO_MUSIC = 2;
         attribute boolean audioType;
 
-        unsigned short AUDIO_BROADBAND = 1;
-        unsigned short AUDIO_NARROWBAND = 2;
-        attribute unsigned short audioBand;
-
         attribute unsigned long videoWidth;
         attribute unsigned long videoHeight;
         attribute unsigned long videoFPS_N;
@@ -163,7 +159,9 @@ MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt
             width: [1...n px],
             height: [1...n px],
             fps_n: [1...n],
-            fps_d: [1...n]
+            fps_d: [1...n],
+            par_n: [1...n],
+            par_d: [1...n] // Pixel aspect ratio
         }
     };
 
