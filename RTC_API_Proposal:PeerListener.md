@@ -11,7 +11,7 @@ A PeerListener object indicates the clients intent to listen for incoming connec
     
     function onIncoming(Connection conn);
     interface Connection {
-        readonly attribute DOMString msg; // Message sent by calling end with open()
+        readonly attribute DOMString msg; // Message sent by calling side with open()
         PeerConnection accept(in Function sendSignal);
     };
 
