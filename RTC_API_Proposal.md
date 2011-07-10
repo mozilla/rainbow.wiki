@@ -267,7 +267,7 @@ Simulcasting real-time video & audio streams to multiple clients:
     function sendToPeer(msg) { // Out of band send }
     function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
 
-    var conn = navigator.createPeerConnection("turns:example.org", sendToPeer);
+    var conn = new PeerConnection("turns:example.org", sendToPeer);
     conn.addLocalStream(document.getElementById("hockeyGame").stream);
     conn.onIncoming = function(msg) {
         conn.accept(msg.addr); // Accept every incoming connection
@@ -282,7 +282,7 @@ Simulcasting real-time video & audio streams to multiple clients:
         function sendToPeer(msg) { // Out of band send }
         function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
 
-        var conn = navigator.createPeerConnection("turns:example.org", sendToPeer);
+        var conn = new PeerConnection("turns:example.org", sendToPeer);
         conn.onRemoteStreamAdded = function(stream) {
             document.getElementById("gameStream").stream = stream;
         };
@@ -304,7 +304,7 @@ Browser based MMORPG that enables player voice communication (push to talk):
         function sendToPeer(msg) { // Out of band send }
         function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
 
-        var conn = navigator.createPeerConnection("stuns:game-server.net");
+        var conn = new PeerConnection("stuns:game-server.net");
         conn.addLocalStream(stream);
 
         conn.onIncoming = function(msg) {
