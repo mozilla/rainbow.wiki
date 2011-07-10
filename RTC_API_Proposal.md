@@ -45,7 +45,7 @@ A media stream is an abstraction over a particular window of time-coded audio or
         ProcessedMediaStream createProcessor(in optional Worker);
     }
 
-When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. Every stream has an associated set of tracks:
+When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. MediaStreams have implicit 'sources' and 'sinks'. Whenever you receive a MediaStream from the user-agent or a PeerConnection, the source is setup by either of them; and assigning the stream to a HTML element for rendering sets them up as sinks. Every stream has an associated set of tracks:
 
      interface MediaStreamTrack {
          readonly attribute MediaStream stream;
@@ -84,7 +84,7 @@ MediaBuffer allows web applications to access the underlying media data:
         Object getBufferData(args);
     };
 
-The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accommodate the provided hints, and if this is done, the onTypeChanged event handler will be called.
+The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accommodate the provided hints, and if this is done, the onTypeChanged event handler for the track will be called. When this happens, a new track will be created with the new codec type and a reference to this new track will be provided in the only argument to the onTypeChanged callback.
 
     interface MediaStreamTrackHints {
         unsigned short AUDIO_VOIP = 1;
@@ -132,7 +132,7 @@ The type argument passed to the onsuccess callback is a string as defined in RFC
 
 ## Device access
 
-MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone: **CJ I think we might want to introduce the idea of a stream sink and source. If we have a camera that flows to a canvas, we need to be clear if we model this as a stream for the camera , and another stream object for the canvas, and they are linked together, or if there is one stream object that connects gets data from the camera and sends data to the canvas. I think I prefer the model where is a stream is a logical flow of data and it one or more devices or other streams can push data into it and it can push data out of it to one or more devices and streams. I can be convinced either way - just need to have a clear model**
+MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
 
     interface NavigatorMedia {
         void getMediaStream(in Object options, in Function onsuccess, in optional Function onerror);
@@ -163,7 +163,7 @@ MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt
         }
     };
 
-The caller may set the values in the options JS object depending on its requirements. If either of the requested inputs (audio / video) are not available, the success callback must still be called; thus the application must check the type attribute of the resulting tracks in the stream handed to it to verify whether the stream contains only audio, only video, or both. If hardware to fulfill the request is unavailable the error callback is invoked with RESOURCE_UNAVAILABLE, but if hardware is available and is currently being used by another application, RESOURCE_BUSY is returned. Additionally, the user-agent may choose to offer the user to select a local file to act as the source of the media stream in place of real hardware.
+The caller may set the values in the options JS object depending on its requirements. Note that these are merely suggestions from the caller, the returned stream may not match the requirement exactly (though the user-agent will make its best effort to provide the requested stream). If either of the requested inputs (audio / video) are not available, the success callback must still be called; thus the application must check the type attribute of the resulting tracks in the stream handed to it to verify whether the stream contains only audio, only video, or both. If hardware to fulfill the request is unavailable the error callback is invoked with RESOURCE_UNAVAILABLE, but if hardware is available and is currently being used by another application, RESOURCE_BUSY is returned. Additionally, the user-agent may choose to offer the user to select a local file to act as the source of the media stream in place of real hardware.
 
 ## Peer connections
 
@@ -185,9 +185,9 @@ A peer connection provides a UDP channel of communication between two user-agent
         readonly attribute MediaStream[] localStreams;
         readonly attribute MediaStream[] remoteStreams;
 
-        void open();
+        void open(in DOMString addr);
         void listen();
-        void accept();
+        void accept(in DOMString addr);
         void close();
         void send(in DOMString text);
 
@@ -201,7 +201,7 @@ A peer connection provides a UDP channel of communication between two user-agent
 
 The configuration string gives the address of a STUN or TURN server used to establish the connection. sendSignal is a function that is provided by the caller which will be called when the user-agent needs to transport and out of band signalling message to the remote peer. When a message is received from the remote peer via this channel, it must be sent to the user-agent by calling receivedSignal(). The ordering of messages is important.
 
-When a PeerConnection object is created, it's readyState is set to NEW. Peers that are willing to receive incoming connections may call listen() to indicate this, and their readyState changes to LISTENING. Peer willing to initiate a connection to another peer may call open() to begin this process (their readyState changes to OPENING). The listening end will receive a callback on the onIncoming function, in which they may decide to accept() the connection. If a connection is accepted, the readyState changes to ACTIVE and the peer may start transmitting media packets. The readyState on the far end changes to ACTIVE as soon as the first packet from the initiating end is received.
+When a PeerConnection object is created, the readyState is set to NEW. Peers that are willing to receive incoming connections may call listen() to indicate this, and their readyState changes to LISTENING. Peer willing to initiate a connection to another peer may call open() to begin this process (their readyState changes to OPENING). The listening end will receive a callback on the onIncoming function, in which they may decide to accept() the connection. If a connection is accepted, the readyState changes to ACTIVE and the peer may start transmitting media packets. The readyState on the far end changes to ACTIVE as soon as the first packet from the initiating end is received.
 
 # Examples
 
@@ -225,8 +225,8 @@ Simple video calling between two users A and B. A is making a call to B:
             document.getElementById("remoteView").stream = remoteStream;
         };
 
-        // Initiate video call to B
-        conn.open();
+        // Initiate video call to B. How is b_addr obtained? TBD
+        conn.open(b_addr);
     });
     </script>
 
@@ -245,7 +245,7 @@ Simple video calling between two users A and B. A is making a call to B:
             document.getElementById("remoteView").stream = remoteStream;
         };
         conn.onIncoming = function(msg) {
-            conn.accept();
+            conn.accept(msg.addr); // msg.addr = a.addr
         };
     });
     </script>
@@ -262,7 +262,7 @@ Simulcasting real-time video & audio streams to multiple clients:
     var conn = navigator.createPeerConnection("turns:example.org", sendToPeer);
     conn.addLocalStream(document.getElementById("hockeyGame").stream);
     conn.onIncoming = function(msg) {
-        conn.accept(); // Accept every incoming connection
+        conn.accept(msg.addr); // Accept every incoming connection
     }
     conn.listen(); 
     </script>
@@ -279,7 +279,7 @@ Simulcasting real-time video & audio streams to multiple clients:
             document.getElementById("gameStream").stream = stream;
         };
 
-        conn.open(); 
+        conn.open(server_addr); 
     </script>
 
 ## MMORPG 
@@ -300,7 +300,8 @@ Browser based MMORPG that enables player voice communication (push to talk):
         conn.addLocalStream(stream);
 
         conn.onIncoming = function(msg) {
-            conn.accept();
+            if (msg.addr in players) // Only accept connections from other players
+                conn.accept(msg.addr);
         };
         conn.onRemotetreamAdded = function(remoteStream) {
             if (!mixer) mixer = remoteStream.createProcessor(worker); // StreamProcessor API TBD
@@ -308,8 +309,8 @@ Browser based MMORPG that enables player voice communication (push to talk):
         };
 
         conn.listen(); 
-        for( i=0; i<players.length; i++) {
-             conn.open( players[i] );
+        for(i=0; i<players.length; i++) {
+             conn.open(players[i]);
         }
 
         var streaming = false;
