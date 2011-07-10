@@ -93,7 +93,7 @@ The programmer can also provide "hints" to the MediaStreamTrack as to the kind o
     interface MediaStreamTrackHints {
         unsigned short AUDIO_VOIP = 1;
         unsigned short AUDIO_MUSIC = 2;
-        attribute boolean audioType;
+        attribute unsigned short audioType;
 
         attribute unsigned long videoWidth;
         attribute unsigned long videoHeight;
