@@ -33,8 +33,7 @@ A media stream is an abstraction over a particular window of time-coded audio or
         readonly attribute double currentTime;
 
         MediaStreamTrack[] tracks;
-        MediaStreamRecorder record(in DOMString type);
-        void stop();
+        MediaStreamRecorder record(in JSONHints hints);
 
         const unsigned short LIVE = 1;
         const unsigned short BLOCKED = 2;
@@ -47,6 +46,8 @@ A media stream is an abstraction over a particular window of time-coded audio or
 
 When the readyState of a media stream is LIVE, the window is advancing in real-time. When the state is BLOCKED, the stream does not advance (the user-agent may replace this with silence until the stream is LIVE again); and ENDED implies no further data will be received on the stream. MediaStreams have implicit 'sources' and 'sinks'. Whenever you receive a MediaStream from the user-agent or a PeerConnection, the source is setup by either of them; and assigning the stream to a HTML element for rendering sets them up as sinks.
 
+JSONHints provides hints from the application as to what kind of output it needs from the MediaStreamRecorder, and is described later in the proposal.
+
 The createProcessor() call creates a ProcessedMediaStream object as defined in the [MediaStream Processing API](https://hg.mozilla.org/users/rocallahan_mozilla.com/specs/raw-file/tip/StreamProcessing/StreamProcessing.html).
 
 Every stream has an associated set of tracks:
@@ -55,22 +56,20 @@ Every stream has an associated set of tracks:
          readonly attribute MediaStream stream;
          
          // IANA MIME media type (http://www.iana.org/assignments/media-types/index.html)
-         readonly attribute DOMString type; 
+         readonly attribute DOMString kind; 
          readonly attribute DOMString label;
 
          attribute Function onTypeChanged;
          attribute DOMString[] supportedTypes;
-         attribute MediaStreamTrackHints hints;
+         attribute JSONHints hints;
 
+         attribute boolean enabled;
+         readonly attribute MediaBuffer buffer;
+
+         // Extension for Audio API, see:
          readonly attribute double volume;
          // Gain to be applied 
          void setVolume(in double volume, in double optional startTime, in double optional duration);
-
-         const unsigned short ENABLED = 1;
-         const unsigned short DISABLED = 2;
-         attribute unsigned short state;
-
-         readonly attribute MediaBuffer buffer;
      };
 
 A MediaStreamTrack can contain either audio, video or data. The origin of the media stream is free to choose how media data is split between multiple tracks. Typically, there will be separate tracks for audio, video, subtitles, DTMF etc. Tracks can be individually ENABLED or DISABLED. If all tracks in a stream are DISABLED it simply means the streams is playing nothing.
@@ -81,7 +80,7 @@ MediaBuffer allows web applications to access the underlying media data:
         readonly attribute MediaStreamTrack track;
 
         // IANA MIME media type (http://www.iana.org/assignments/media-types/index.html)
-        readonly attribute DOMString type;
+        readonly attribute DOMString kind;
 
         // Codec specific (may return the next Ogg packet in the stream, for example)
         attribute int sequenceNr;
@@ -90,26 +89,16 @@ MediaBuffer allows web applications to access the underlying media data:
 
 The programmer can also provide "hints" to the MediaStreamTrack as to the kind of data it is carrying. The MediaStreamTrack's type may then change to accommodate the provided hints, and if this is done, the onTypeChanged event handler for the track will be called. When this happens, a new track will be created with the new codec type and a reference to this new track will be provided in the only argument to the onTypeChanged callback.
 
-    interface MediaStreamTrackHints {
-        unsigned short AUDIO_VOIP = 1;
-        unsigned short AUDIO_MUSIC = 2;
-        attribute unsigned short audioType;
-
-        attribute unsigned long videoWidth;
-        attribute unsigned long videoHeight;
-        attribute unsigned long videoFPS_N;
-        attribute unsigned long videoFPS_D;
-
-        unsigned short VIDEO_SLOW_MOVING = 1;
-        unsigned short VIDEO_FAST_MOVING = 2;
-        attribute unsigned short videoType;
-
-        attribute double percentageCPU;
-        attribute double percentageGPU;
+    JSONHints {
+        "audioType": "spoken | music",
+        "videoType": "fast | slow",
+        "videoSize": "height x wight",
+        "videoFPS": "fps_n / fps_d",
+        ... TBD ...
     };
 
 Streams can be associated with existing HTML media elements such as &lt;video&gt; and &lt;audio&gt;, and video streams with &lt;canvas&gt;. Each of these tags may serve as either the input or output for a media stream, by setting or getting the stream attribute as appropriate.
- 
+
     partial interface HTMLMediaElement {
         attribute MediaStream stream;
     };
@@ -135,7 +124,7 @@ The type argument passed to the onsuccess callback is a string as defined in RFC
 MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
 
     interface NavigatorMedia {
-        void getMediaStream(in Object options, in Function onsuccess, in optional Function onerror);
+        void getMediaStream(in JSONHints hints, in Function onsuccess, in optional Function onerror);
     };
     Navigator implements NavigatorMedia;
     
@@ -146,34 +135,15 @@ MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt
     const unsigned short RESOURCE_UNAVAILABLE = 3;
     function onerror(unsigned short errorCode);
 
-    Object options = {
-        "audio": {
-            input: [true | false],
-            type: [mono | stereo],
-            channels: [1...n],
-            sampleRate: [1...n Hz],
-            quality: [0.0...1.0]
-        },
-        "video": {
-            input: [true | false],
-            width: [1...n px],
-            height: [1...n px],
-            fps_n: [1...n],
-            fps_d: [1...n],
-            par_n: [1...n],
-            par_d: [1...n] // Pixel aspect ratio
-        }
-    };
-
 The caller may set the values in the options JS object depending on its requirements. Note that these are merely suggestions from the caller, the returned stream may not match the requirement exactly (though the user-agent will make its best effort to provide the requested stream). If either of the requested inputs (audio / video) are not available, the success callback must still be called; thus the application must check the type attribute of the resulting tracks in the stream handed to it to verify whether the stream contains only audio, only video, or both. If hardware to fulfill the request is unavailable the error callback is invoked with RESOURCE_UNAVAILABLE, but if hardware is available and is currently being used by another application, RESOURCE_BUSY is returned. Additionally, the user-agent may choose to offer the user to select a local file to act as the source of the media stream in place of real hardware.
 
 ## Peer connections
 
 A peer connection provides a UDP channel of communication between two user-agents.
 
-    constructor PeerConnection(DOMString config, Function sendSignal, optional DOMString negotiationServerURN)
+    constructor PeerConnection(DOMString config, Function sendSignalingMessage, optional DOMString negotiationServerURN)
     interface PeerConnection {
-        void receivedSignal(DOMString msg);
+        void processSignalingMessage(DOMString msg);
 
         const unsigned short NEW = 1;
         const unsigned short LISTENING = 2;
@@ -199,7 +169,6 @@ A peer connection provides a UDP channel of communication between two user-agent
         attribute Function onRemoteStreamRemoved;
         attribute Function onReadyStateChange;
     };
-    Window implements PeerConnection;
 
 The configuration string gives the address of a STUN or TURN server used to establish the connection. sendSignal is a function that is provided by the caller which will be called when the user-agent needs to transport and out of band signalling message to the remote peer. When a message is received from the remote peer via this channel, it must be sent to the user-agent by calling receivedSignal(). The ordering of messages is important.
 
