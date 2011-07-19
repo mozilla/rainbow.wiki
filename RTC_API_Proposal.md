@@ -124,7 +124,7 @@ The type argument passed to the onsuccess callback is a string as defined in RFC
 MediaStreams can be obtained from &lt;video&gt;, &lt;audio&gt; and &lt;canvas&gt; elements; but they can also be obtained from a user's local media devices such a webcam or microphone:
 
     interface NavigatorMedia {
-        void getMediaStream(in JSONHints hints, in Function onsuccess, in optional Function onerror);
+        void getUserMedia(in JSONHints hints, in Function onsuccess, in optional Function onerror);
     };
     Navigator implements NavigatorMedia;
     
@@ -186,7 +186,7 @@ Simple video calling between two users A and B. A is making a call to B:
     // User-agent A executes
     <video id="localPreview"/><video id="remoteView"/>
     <script>
-    navigator.getMediaStream(true, true, function(stream) {
+    navigator.getUserMedia({}, function(stream) {
         // Display local video
         document.getElementById("localPreview").stream = stream;
 
@@ -208,7 +208,7 @@ Simple video calling between two users A and B. A is making a call to B:
     // User-agent B executes
     <video id="localPreview"/><video id="remoteView"/>
     <script>
-    navigator.getMediaStream(true, true, function(stream) {
+    navigator.getUserMedia({}, function(stream) {
         document.getElementById("localPreview").stream = stream;
 
         var conn = new PeerConnection("stun:foobar.net:3476", sendToA);
@@ -267,7 +267,7 @@ Browser based MMORPG that enables player voice communication (push to talk):
     var mixer;
     var worker = new Worker("muxer.js");
     var players = ... // this is an array of objects provided by server used in connect to other players
-    navigator.getMediaStream(true, false, function(stream) {
+    navigator.getUserMedia({audio:true}, function(stream) {
         function sendToPeer(msg) { // Out of band send }
         function gotFromPeer(msg) { conn.receivedSignal(msg); // Out of band receive }
 
