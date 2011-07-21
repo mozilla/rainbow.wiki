@@ -92,7 +92,7 @@ The programmer can also provide "hints" to the MediaStreamTrack as to the kind o
     JSONHints {
         "audioType": "spoken | music",
         "videoType": "fast | slow",
-        "videoSize": "height x wight",
+        "videoSize": "height x width",
         "videoFPS": "fps_n / fps_d",
         ... TBD ...
     };
