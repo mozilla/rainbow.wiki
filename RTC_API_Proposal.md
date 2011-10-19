@@ -1,5 +1,7 @@
 # RTC API Proposal
 
+**This proposal served as input for the formal specification of RTC APIs, which is currently being standardized by the [W3C RTC WG](http://www.w3.org/2011/04/webrtc-charter.html). You can find the current version of the spec [here](http://dev.w3.org/2011/webrtc/editor/webrtc.html)**
+
 The [WhatWG proposal](http://www.whatwg.org/spec/web-apps/current-work/webrtc.html) for real time media streams presents many fine ideas, as does [an extension](https://hg.mozilla.org/users/rocallahan_mozilla.com/specs/raw-file/tip/StreamProcessing/StreamProcessing.html) to the Streams API presented in that document (as proposed to the W3C audio working group). This proposal builds on those two documents to present an API for media capture and transmission in web browsers.
 
 The primary motivations for this document are:
